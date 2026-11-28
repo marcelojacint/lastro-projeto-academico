@@ -128,6 +128,18 @@ Total do MVP: 59 pontos em histórias de usuário, mais 2 pontos do contrato té
    npm start
    ```
 
+### Rodar o sistema completo com Docker
+
+Com o `.env` criado no passo 1, um comando constrói as imagens e sobe banco, API e front:
+
+```
+docker compose up --build
+```
+
+O sistema abre em `http://localhost:8080` (porta definida por `WEB_PORTA`). O Nginx do front serve o Angular e repassa `/api/` para a API, que fica só na rede interna do Compose. Para começar com o banco vazio, rode `docker compose down -v` antes.
+
+Quando uma tag `v*` é criada, o workflow `release` publica as imagens `lastro-api` e `lastro-web` no GitHub Container Registry.
+
 ### Testes e verificações
 
 | Onde | Comando | O que faz |
