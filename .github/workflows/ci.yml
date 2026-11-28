@@ -27,6 +27,12 @@ jobs:
           java-version: "21"
           cache: maven
       - run: mvn -B verify
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-backend
+          path: backend/target/surefire-reports
+          if-no-files-found: warn
 
   frontend:
     runs-on: ubuntu-latest
@@ -44,3 +50,33 @@ jobs:
       - run: npm run lint
       - run: npm run test:ci
       - run: npm run build
+
+  padroes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: sem comentarios em java, ts e scss
+        run: |
+          resultado=0
+          git grep -nE '^\s*(//|/\*|\*)' -- '*.java' '*.ts' '*.scss' || resultado=$?
+          test "$resultado" -eq 1
+      - name: sem comentarios em html
+        if: ${{ !cancelled() }}
+        run: |
+          resultado=0
+          git grep -n '<!--' -- '*.html' || resultado=$?
+          test "$resultado" -eq 1
+      - name: sem todo, fixme, system.out e console.log
+        if: ${{ !cancelled() }}
+        run: |
+          resultado=0
+          git grep -nE 'TODO|FIXME|System\.out|console\.log' -- backend/src frontend/src || resultado=$?
+          test "$resultado" -eq 1
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose build
