@@ -16,5 +16,30 @@ services:
       interval: 5s
       retries: 10
 
+  api:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      UPLOAD_TAMANHO_MAXIMO: ${UPLOAD_TAMANHO_MAXIMO}
+      LOG_NIVEL: ${LOG_NIVEL}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      start_period: 20s
+      retries: 12
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORTA}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   dados-db:
