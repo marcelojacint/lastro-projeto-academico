@@ -72,3 +72,11 @@ jobs:
           resultado=0
           git grep -nE 'TODO|FIXME|System\.out|console\.log' -- backend/src frontend/src || resultado=$?
           test "$resultado" -eq 1
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp .env.example .env
+      - run: docker compose build
