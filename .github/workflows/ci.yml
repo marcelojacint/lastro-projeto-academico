@@ -50,3 +50,25 @@ jobs:
       - run: npm run lint
       - run: npm run test:ci
       - run: npm run build
+
+  padroes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: sem comentarios em java, ts e scss
+        run: |
+          resultado=0
+          git grep -nE '^\s*(//|/\*|\*)' -- '*.java' '*.ts' '*.scss' || resultado=$?
+          test "$resultado" -eq 1
+      - name: sem comentarios em html
+        if: ${{ !cancelled() }}
+        run: |
+          resultado=0
+          git grep -n '<!--' -- '*.html' || resultado=$?
+          test "$resultado" -eq 1
+      - name: sem todo, fixme, system.out e console.log
+        if: ${{ !cancelled() }}
+        run: |
+          resultado=0
+          git grep -nE 'TODO|FIXME|System\.out|console\.log' -- backend/src frontend/src || resultado=$?
+          test "$resultado" -eq 1
