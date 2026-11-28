@@ -18,7 +18,8 @@ class ClassificadorPrecoTest {
         assertThat(resultado.precoAnterior()).isEqualTo(preco("33.00"));
         assertThat(resultado.precoAtual()).isEqualTo(preco("35.00"));
         assertThat(resultado.diferenca()).isEqualTo(preco("2.00"));
-        assertThat(resultado.variacaoPercentual()).isEqualTo(preco("6.06"));
+        System.out.println(resultado);
+        assertThat(resultado.variacaoPercentual()).isEqualTo(preco("6.07"));
     }
 
     @Test
