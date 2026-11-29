@@ -34,7 +34,7 @@
     <div class="rolagem">
       <table mat-table [dataSource]="atual.itens" class="tabela">
         <caption class="oculto">
-          Preço atual de cada item comparado com o último preço válido
+          Preço atual de cada item comparado com o último preço válido e preço de venda sugerido
         </caption>
 
         <ng-container matColumnDef="produto">
@@ -127,6 +127,20 @@
               <span class="oculto">Sem preço de venda</span>
             } @else {
               {{ item.precoVenda | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="precoSugerido">
+          <th mat-header-cell *matHeaderCellDef scope="col" class="numero">
+            Venda sugerida (+{{ atual.margemPercentual | number: '1.0-2' : 'pt-BR' }}%)
+          </th>
+          <td mat-cell *matCellDef="let item" class="numero">
+            @if (item.precoSugerido === null) {
+              <span aria-hidden="true">—</span>
+              <span class="oculto">Sem sugestão</span>
+            } @else {
+              {{ item.precoSugerido | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
             }
           </td>
         </ng-container>
