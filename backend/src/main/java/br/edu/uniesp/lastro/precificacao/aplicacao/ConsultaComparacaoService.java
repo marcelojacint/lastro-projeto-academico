@@ -13,12 +13,14 @@ import br.edu.uniesp.lastro.importacao.dominio.VinculoProduto;
 import br.edu.uniesp.lastro.importacao.infraestrutura.ImportacaoRepository;
 import br.edu.uniesp.lastro.importacao.infraestrutura.VinculoProdutoRepository;
 import br.edu.uniesp.lastro.precificacao.dominio.Classificacao;
+import br.edu.uniesp.lastro.precificacao.dominio.MargemSugestao;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.AusenciaComApresentacao;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.AusenciaItemRepository;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.ComparacaoComItem;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.ComparacaoPrecoRepository;
 import br.edu.uniesp.lastro.produto.aplicacao.ProdutoService;
 import br.edu.uniesp.lastro.produto.dominio.Produto;
+import java.math.BigDecimal;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -44,6 +46,7 @@ public class ConsultaComparacaoService {
     private final VinculoProdutoRepository vinculos;
     private final FornecedorService fornecedorService;
     private final ProdutoService produtoService;
+    private final MargemSugestao margem;
 
     public ConsultaComparacaoService(
             ImportacaoRepository importacoes,
@@ -51,13 +54,15 @@ public class ConsultaComparacaoService {
             AusenciaItemRepository ausencias,
             VinculoProdutoRepository vinculos,
             FornecedorService fornecedorService,
-            ProdutoService produtoService) {
+            ProdutoService produtoService,
+            MargemSugestao margem) {
         this.importacoes = importacoes;
         this.comparacoes = comparacoes;
         this.ausencias = ausencias;
         this.vinculos = vinculos;
         this.fornecedorService = fornecedorService;
         this.produtoService = produtoService;
+        this.margem = margem;
     }
 
     @Transactional(readOnly = true)
@@ -78,10 +83,12 @@ public class ConsultaComparacaoService {
                 .toList());
         List<ItemComparado> itens = todas.stream()
                 .filter(comparada -> filtro == null || comparada.comparacao().getClassificacao() == filtro)
-                .map(comparada -> new ItemComparado(
-                        comparada,
-                        produtoPorApresentacao.get(comparada.item().getApresentacaoId()),
-                        motivosPendencia(comparada)))
+                .map(comparada -> {
+                    Produto produto =
+                            produtoPorApresentacao.get(comparada.item().getApresentacaoId());
+                    return new ItemComparado(
+                            comparada, produto, motivosPendencia(comparada), precoSugerido(comparada, produto));
+                })
                 .toList();
         String fornecedorNome =
                 fornecedorService.buscar(importacao.getFornecedorId()).getNome();
@@ -91,7 +98,18 @@ public class ConsultaComparacaoService {
                         produtoPorApresentacao.get(ausente.apresentacao().getId())))
                 .toList();
         return new ComparacaoImportacao(
-                new ImportacaoComFornecedor(importacao, fornecedorNome), contar(todas), itens, itensAusentes);
+                new ImportacaoComFornecedor(importacao, fornecedorNome),
+                contar(todas),
+                margem.percentual(),
+                itens,
+                itensAusentes);
+    }
+
+    private BigDecimal precoSugerido(ComparacaoComItem comparada, Produto produto) {
+        if (produto == null || comparada.comparacao().getClassificacao() == Classificacao.PENDENTE) {
+            return null;
+        }
+        return margem.sugerirPrecoVenda(comparada.comparacao().getPrecoAtual()).orElse(null);
     }
 
     private Map<Long, Produto> produtosPorApresentacao(List<Long> apresentacoes) {
@@ -125,13 +143,15 @@ public class ConsultaComparacaoService {
         return totais;
     }
 
-    public record ItemComparado(ComparacaoComItem comparada, Produto produto, List<String> motivosPendencia) {}
+    public record ItemComparado(
+            ComparacaoComItem comparada, Produto produto, List<String> motivosPendencia, BigDecimal precoSugerido) {}
 
     public record ItemAusente(AusenciaComApresentacao ausente, Produto produto) {}
 
     public record ComparacaoImportacao(
             ImportacaoComFornecedor importacao,
             Map<Classificacao, Long> totais,
+            BigDecimal margemPercentual,
             List<ItemComparado> itens,
             List<ItemAusente> ausentes) {}
 }
