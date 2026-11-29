@@ -1,0 +1,87 @@
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+
+  mat-form-field {
+    flex: 1 1 200px;
+  }
+
+  .campo-produto {
+    flex: 2 1 280px;
+  }
+
+  .campo-importacao {
+    flex: 2 1 280px;
+  }
+
+  .limpar {
+    margin-top: 8px;
+  }
+}
+
+.rolagem {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  min-width: 840px;
+
+  td {
+    vertical-align: top;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+
+.data {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.produto {
+  min-width: 240px;
+}
+
+.nome-produto {
+  display: block;
+  font: var(--mat-sys-body-large);
+}
+
+.item-fornecedor {
+  display: block;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.importacao {
+  overflow-wrap: anywhere;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lista-vazia {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+
+  p {
+    margin: 4px 0;
+  }
+}
