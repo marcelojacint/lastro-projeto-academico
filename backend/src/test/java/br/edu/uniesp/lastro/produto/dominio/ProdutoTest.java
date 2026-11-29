@@ -8,6 +8,8 @@ import br.edu.uniesp.lastro.compartilhado.erro.ErroCampo;
 import java.math.BigDecimal;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class ProdutoTest {
 
@@ -120,6 +122,24 @@ class ProdutoTest {
         assertThat(produto.getStatus()).isEqualTo(StatusProduto.INATIVO);
         assertThat(produto.getCriadoEm()).isEqualTo(AGORA);
         assertThat(produto.getAtualizadoEm()).isEqualTo(depois);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2, 5, true", "5, 5, true", "0, 0, true", "5.001, 5, false", "12, 3, false"})
+    void deveSinalizarReposicaoQuandoEstoqueAtualForMenorOuIgualAoMinimo(
+            String estoqueAtual, String estoqueMinimo, boolean reposicao) {
+        Produto produto = Produto.cadastrar(dados("Granola", "10", estoqueAtual, estoqueMinimo, null), AGORA);
+
+        assertThat(produto.precisaReposicao()).isEqualTo(reposicao);
+    }
+
+    @Test
+    void deveRecalcularReposicaoQuandoEstoqueForEditado() {
+        Produto produto = Produto.cadastrar(dados("Granola", "10", "1", "4", null), AGORA);
+
+        produto.atualizar(dados("Granola", "10", "9", "4", null), AGORA.plusSeconds(1));
+
+        assertThat(produto.precisaReposicao()).isFalse();
     }
 
     @Test
