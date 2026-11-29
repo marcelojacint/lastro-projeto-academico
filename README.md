@@ -18,7 +18,7 @@ O Lastro importa o PDF, permite conferir os itens extraídos, associa cada item 
 
 Cada card corresponde a um Pull Request. Histórias que usam a mesma tela foram unidas num card só e mantêm os dois códigos no título.
 
-| Marco | Entrega | Tag |
+| Marco | Entrega | Tag planejada |
 | --- | --- | --- |
 | E0 | Backlog e quadro | — |
 | E1 | Git, estrutura e cadastros | v0.1.0 |
@@ -26,6 +26,8 @@ Cada card corresponde a um Pull Request. Histórias que usam a mesma tela foram 
 | E3 | Comparação, histórico, testes e CI | v0.3.0 |
 | E4 | Containers | v0.4.0 |
 | E5 | Operação e apresentação | v1.0.0 |
+
+Os marcos E1 a E4 foram fechados na `develop` sem release na `main`, então as tags v0.1.0 a v0.4.0 não existem. A primeira release é a v1.0.0, com o MVP completo. As histórias da evolução (US-19 a US-21) começam depois dela.
 
 ## Histórias de usuário
 
