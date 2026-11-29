@@ -44,6 +44,7 @@ describe('AssociacaoItemComponente', () => {
       precoVenda: 10,
       estoqueAtual: 0,
       estoqueMinimo: 0,
+      reposicao: false,
       status: 'ATIVO',
       criadoEm: '2026-11-27T10:00:00Z',
       atualizadoEm: '2026-11-27T10:00:00Z',
