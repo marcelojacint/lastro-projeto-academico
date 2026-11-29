@@ -1,0 +1,36 @@
+package br.edu.uniesp.lastro.precificacao.aplicacao;
+
+import br.edu.uniesp.lastro.compartilhado.erro.DadosInvalidosException;
+import br.edu.uniesp.lastro.compartilhado.erro.ErroCampo;
+import br.edu.uniesp.lastro.precificacao.dominio.FiltroHistorico;
+import br.edu.uniesp.lastro.precificacao.infraestrutura.HistoricoDetalhado;
+import br.edu.uniesp.lastro.precificacao.infraestrutura.HistoricoPrecoRepository;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ConsultaHistoricoService {
+
+    private static final int TAMANHO_PAGINA = 20;
+
+    private final HistoricoPrecoRepository historicos;
+
+    public ConsultaHistoricoService(HistoricoPrecoRepository historicos) {
+        this.historicos = historicos;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<HistoricoDetalhado> consultar(FiltroHistorico filtro, int pagina) {
+        if (pagina < 0) {
+            throw new DadosInvalidosException(List.of(new ErroCampo("page", "Página não pode ser negativa")));
+        }
+        return historicos.consultar(
+                filtro.produtoId(),
+                filtro.fornecedorId(),
+                filtro.importacaoId(),
+                PageRequest.of(pagina, TAMANHO_PAGINA));
+    }
+}
