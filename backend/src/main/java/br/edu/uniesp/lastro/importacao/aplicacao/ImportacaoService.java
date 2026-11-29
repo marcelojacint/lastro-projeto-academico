@@ -1,6 +1,7 @@
 package br.edu.uniesp.lastro.importacao.aplicacao;
 
 import br.edu.uniesp.lastro.compartilhado.erro.ConflitoException;
+import br.edu.uniesp.lastro.compartilhado.log.RastroImportacao;
 import br.edu.uniesp.lastro.fornecedor.aplicacao.FornecedorService;
 import br.edu.uniesp.lastro.fornecedor.dominio.Fornecedor;
 import br.edu.uniesp.lastro.importacao.dominio.FiltroImportacao;
@@ -15,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.hibernate.exception.ConstraintViolationException;
+import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -54,7 +56,7 @@ public class ImportacaoService {
             if (!violouHashUnico(violacao)) {
                 throw violacao;
             }
-            throw duplicada(importacaoAtiva(solicitacao).orElseThrow(() -> violacao));
+            throw recusarDuplicada(importacaoAtiva(solicitacao).orElseThrow(() -> violacao));
         }
     }
 
@@ -62,7 +64,7 @@ public class ImportacaoService {
         Fornecedor fornecedor = fornecedorService.buscar(solicitacao.fornecedorId());
         solicitacao.exigirFornecedorAtivo(fornecedor);
         importacaoAtiva(solicitacao).ifPresent(original -> {
-            throw duplicada(original);
+            throw recusarDuplicada(original);
         });
         Importacao importacao = repository.saveAndFlush(Importacao.receber(
                 fornecedor.getId(),
@@ -70,7 +72,10 @@ public class ImportacaoService {
                 solicitacao.hashSha256(),
                 solicitacao.tamanhoBytes(),
                 Instant.now()));
-        leitura.ler(importacao, fornecedor.getLayoutPdf(), conteudo);
+        try (MDC.MDCCloseable rastro = RastroImportacao.abrir(importacao.getId())) {
+            EventosImportacao.iniciada(importacao);
+            leitura.ler(importacao, fornecedor.getLayoutPdf(), conteudo);
+        }
         return new ImportacaoComFornecedor(importacao, fornecedor.getNome());
     }
 
@@ -79,7 +84,8 @@ public class ImportacaoService {
                 solicitacao.fornecedorId(), solicitacao.hashSha256(), StatusImportacao.liberamReenvio());
     }
 
-    private static ConflitoException duplicada(Importacao original) {
+    private static ConflitoException recusarDuplicada(Importacao original) {
+        EventosImportacao.duplicada(original);
         return new ConflitoException("arquivo", MENSAGEM_DUPLICADA, Map.of("importacaoId", original.getId()));
     }
 

@@ -95,7 +95,7 @@ Total do MVP: 59 pontos em histórias de usuário, mais 2 pontos do contrato té
 | --- | --- |
 | `backend/` | API Spring Boot 4.1 (Java 21, Maven) |
 | `frontend/` | Aplicação Angular 22 com Angular Material |
-| `docs/` | PRD e backlog detalhado |
+| `docs/` | PRD, backlog detalhado e PDFs da demonstração (`docs/pdfs`) |
 
 ### Subir o ambiente
 
@@ -138,8 +138,6 @@ docker compose up --build
 
 O sistema abre em `http://localhost:8080` (porta definida por `WEB_PORTA`). O Nginx do front serve o Angular e repassa `/api/` para a API, que fica só na rede interna do Compose. Para começar com o banco vazio, rode `docker compose down -v` antes.
 
-Quando uma tag `v*` é criada, o workflow `release` publica as imagens `lastro-api` e `lastro-web` no GitHub Container Registry.
-
 ### Testes e verificações
 
 | Onde | Comando | O que faz |
@@ -151,7 +149,126 @@ Quando uma tag `v*` é criada, o workflow `release` publica as imagens `lastro-a
 | `frontend/` | `npm run test:ci` | Testes do front uma vez, sem modo observação |
 | `frontend/` | `npm run build` | Build de produção em `frontend/dist/lastro-web` |
 
-As instruções de pipeline e de implantação entram neste README com os cards TS-03, TS-05 e TS-06.
+O código não tem comentários, TODO, `System.out` nem `console.log`. As três buscas abaixo precisam voltar vazias, e o CI roda as mesmas:
+
+```
+git grep -nE '^\s*(//|/\*|\*)' -- '*.java' '*.ts' '*.scss'
+git grep -n '<!--' -- '*.html'
+git grep -nE 'TODO|FIXME|System\.out|console\.log' -- backend/src frontend/src
+```
+
+## Pipeline
+
+O workflow `ci` roda em todo push para `main`, `develop`, `feature/**`, `fix/**`, `chore/**`, `release/**` e `hotfix/**`, e em todo PR para `main` e `develop`.
+
+| Job | O que faz | Falha quando |
+| --- | --- | --- |
+| `backend` | `mvn -B verify` e publica os relatórios do Surefire no artefato `relatorios-backend` | um teste quebra ou o Java não está formatado |
+| `frontend` | `npm ci`, `npm run lint`, `npm run test:ci` e `npm run build` | o lint, um teste ou o build falha |
+| `padroes` | as três buscas da seção anterior | alguma busca encontra resultado |
+| `docker` | `docker compose build` com o `.env.example`, depois de `backend` e `frontend` | uma das imagens não constrói |
+
+A regra `protecao-main-develop` do repositório vale para `main` e `develop`. Código só entra por PR, com uma aprovação, conversas resolvidas e os quatro jobs verdes, e essas branches não aceitam force push nem exclusão.
+
+O workflow `release` roda quando uma tag `v*` é criada e publica no GitHub Container Registry as imagens `ghcr.io/marcelojacint/lastro-api` e `ghcr.io/marcelojacint/lastro-web`, com a tag da versão.
+
+## Implantação
+
+O Lastro roda em qualquer máquina com Docker e Compose v2. Deploy em nuvem está fora do escopo do projeto.
+
+1. Baixar a versão e criar o `.env`:
+
+   ```
+   git clone https://github.com/marcelojacint/lastro-projeto-academico.git
+   cd lastro-projeto-academico
+   git checkout v1.0.0
+   cp .env.example .env
+   ```
+
+2. Trocar `POSTGRES_PASSWORD` no `.env` e subir em segundo plano:
+
+   ```
+   docker compose up -d --build
+   ```
+
+3. Conferir com `docker compose ps`: `db`, `api` e `web` precisam aparecer como `healthy`. O sistema abre na porta `WEB_PORTA`, 8080 por padrão.
+
+Para atualizar, trocar a tag e subir de novo:
+
+```
+git fetch --tags
+git checkout <nova tag>
+docker compose up -d --build
+```
+
+O banco fica no volume `dados-db` e continua lá depois de `docker compose down`. Só `docker compose down -v` apaga os dados.
+
+## Logs de importação
+
+Toda linha do log da API segue o padrão `data hora nível [importacao=<id>] logger - mensagem`. O id da importação entra no MDC quando o processamento começa e sai quando termina, então as linhas de uma importação podem ser filtradas pelo id:
+
+```
+docker compose logs api | grep "importacao=<id>"
+docker compose logs -f api
+```
+
+O id está na URL da conferência (`/importacoes/<id>/conferencia`). Quando a importação falha, ele aparece na linha `IMPORTACAO_FALHOU`. O horário do log é o do container, em UTC.
+
+| Evento | Nível | Quando sai | Campos |
+| --- | --- | --- | --- |
+| `IMPORTACAO_INICIADA` | INFO | o PDF foi aceito e a importação registrada | importacaoId, fornecedorId, arquivo, tamanhoBytes, hash |
+| `IMPORTACAO_DUPLICADA` | WARN | o mesmo arquivo foi reenviado para o mesmo fornecedor; a linha leva o id da importação original | importacaoOriginal, fornecedorId, hash |
+| `EXTRACAO_CONCLUIDA` | INFO | a leitura terminou e a importação foi para a conferência | importacaoId, totalItens, validos, pendentes, invalidos, duracaoMs |
+| `IMPORTACAO_CONCLUIDA` | INFO | a importação foi concluída e os preços válidos foram gravados | importacaoId, status, precosGravados, aumentos, reducoes, novos |
+| `IMPORTACAO_FALHOU` | ERROR | o PDF não pôde ser lido | importacaoId, motivo (`LAYOUT_NAO_RECONHECIDO`, `PDF_ILEGIVEL` ou `ERRO_INTERNO`), mensagem |
+| `IMPORTACAO_DESCARTADA` | INFO | a importação foi descartada na conferência | importacaoId |
+
+Exemplo de uma importação que falhou: o `Fornecedor_2.pdf` enviado para um fornecedor cadastrado com o layout do Fornecedor 1.
+
+```
+$ docker compose logs api | grep "importacao=1a8d7d8c-9a1e-4e6d-9032-261c1d3e1c44"
+api-1  | 2026-11-29 21:24:03 INFO  [importacao=1a8d7d8c-9a1e-4e6d-9032-261c1d3e1c44] b.e.u.l.i.a.EventosImportacao - IMPORTACAO_INICIADA importacaoId=1a8d7d8c-9a1e-4e6d-9032-261c1d3e1c44 fornecedorId=1 arquivo="Fornecedor_2.pdf" tamanhoBytes=19733 hash=19b219f10eccb1a4b96fdb5bfe023074ad413a46a395e4e88ace2e89eeb99dba
+api-1  | 2026-11-29 21:24:03 ERROR [importacao=1a8d7d8c-9a1e-4e6d-9032-261c1d3e1c44] b.e.u.l.i.a.EventosImportacao - IMPORTACAO_FALHOU importacaoId=1a8d7d8c-9a1e-4e6d-9032-261c1d3e1c44 motivo=LAYOUT_NAO_RECONHECIDO mensagem="Cabeçalho do layout TABELA_REFERENCIA não encontrado"
+```
+
+A mesma falha fica gravada na tabela `importacao`, com `status` igual a `FALHOU` e `motivo_falha` igual a `LAYOUT_NAO_RECONHECIDO`, e aparece na tela de importações como Falhou.
+
+## Roteiro da demonstração
+
+Os PDFs estão em `docs/pdfs`. `Fornecedor_1.pdf` e `Fornecedor_2.pdf` são os arquivos do professor. `Fornecedor_1_v2.pdf` e `Fornecedor_1_v3.pdf` seguem o layout do Fornecedor 1 e mudam os preços para mostrar cada resultado da comparação.
+
+| Ref. | Produto | `Fornecedor_1.pdf` | `Fornecedor_1_v2.pdf` | `Fornecedor_1_v3.pdf` |
+| --- | --- | --- | --- | --- |
+| 1076 | ACUCAR DE COCO | KG 32, fardo 32 | KG 35, fardo 32 | KG 35, fardo 32 |
+| 1077 | DOCANTE STEVIA COLOR ANDINA 40G | UN 78, fardo 78 | UN 74, fardo 0 | fora do arquivo |
+| 1078 | CHA DE HIBISCO 100G | fora do arquivo | UN 20, fardo 18 | UN 20, fardo 18 |
+
+1. Subir do zero e deixar os logs abertos num segundo terminal:
+
+   ```
+   cp .env.example .env
+   docker compose down -v
+   docker compose up -d --build
+   docker compose logs -f api
+   ```
+
+2. Abrir `http://localhost:8080`. Em Produtos, cadastrar "Açúcar de coco", "Adoçante stevia 40 g" e "Chá de hibisco 100 g", cada um com um preço de venda.
+3. Em Fornecedores, cadastrar o "Fornecedor 1" com o layout "Tabela com referência".
+4. Em Importações, enviar o `Fornecedor_1.pdf` para o Fornecedor 1. Na conferência, o 1076 já vem associado ao "Açúcar de coco", porque o nome do produto é igual à descrição do PDF, e o 1077 fica pendente. Associar as duas linhas do 1077 ao "Adoçante stevia 40 g" e concluir. A comparação mostra os quatro preços como novos.
+5. Enviar o `Fornecedor_1_v2.pdf`. O 1076 e o 1077 já vêm associados pelo vínculo da primeira importação. O fardo do 1077 fica inválido por preço zero e o 1078 fica pendente. Associar as duas linhas do 1078 ao "Chá de hibisco 100 g" e concluir. A comparação mostra:
+   - 1076 KG aumentou de R$ 32,00 para R$ 35,00 (R$ 3,00, 9,38%);
+   - 1076 fardo sem alteração;
+   - 1077 UN diminuiu de R$ 78,00 para R$ 74,00 (R$ 4,00, 5,13%);
+   - 1077 fardo pendente, sem entrar no histórico;
+   - 1078 UN e fardo novos.
+6. Enviar o `Fornecedor_1_v2.pdf` de novo. A tela recusa com "Este arquivo já foi importado para este fornecedor" e o log registra `IMPORTACAO_DUPLICADA`.
+7. Enviar o `Fornecedor_1_v3.pdf` e concluir. O 1076 e o 1078 ficam sem alteração. O 1077 aparece como ausente, com o último preço válido de cada modalidade (R$ 74,00 na unidade e R$ 78,00 no fardo), e continua associado e ativo.
+8. Em Histórico, filtrar pelo "Açúcar de coco". Os preços das três importações estão lá, sem que um tenha sobrescrito o outro.
+9. Enviar o `Fornecedor_2.pdf` para o Fornecedor 1. A tela avisa que o PDF não segue o layout do fornecedor e a importação aparece como Falhou. Pegar o id na linha `IMPORTACAO_FALHOU` do terminal de logs e filtrar:
+
+   ```
+   docker compose logs api | grep "importacao=<id>"
+   ```
 
 ## Equipe
 
