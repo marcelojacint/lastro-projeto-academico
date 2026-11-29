@@ -1,0 +1,151 @@
+<h1>Histórico de preços</h1>
+
+<form [formGroup]="filtros" class="filtros" role="search">
+  <mat-form-field class="campo-produto">
+    <mat-label>Produto</mat-label>
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input
+      matInput
+      [formControl]="buscaProduto"
+      [matAutocomplete]="listaProdutos"
+      placeholder="Digite parte do nome"
+    />
+    @if (buscaProduto.value) {
+      <button
+        matIconSuffix
+        mat-icon-button
+        type="button"
+        aria-label="Limpar produto"
+        (click)="limparProduto()"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    }
+    <mat-autocomplete
+      #listaProdutos="matAutocomplete"
+      [displayWith]="nomeDoProduto"
+      (optionSelected)="escolherProduto($event.option.value)"
+    >
+      @for (produto of sugestoesProduto(); track produto.id) {
+        <mat-option [value]="produto">{{ produto.nome }}</mat-option>
+      }
+    </mat-autocomplete>
+    <mat-hint>Escolha um produto da lista</mat-hint>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Fornecedor</mat-label>
+    <mat-select formControlName="fornecedorId">
+      <mat-option [value]="null">Todos</mat-option>
+      @for (fornecedor of fornecedores(); track fornecedor.id) {
+        <mat-option [value]="fornecedor.id">{{ fornecedor.nome }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field class="campo-importacao">
+    <mat-label>Importação</mat-label>
+    <mat-select formControlName="importacaoId">
+      <mat-option [value]="null">Todas</mat-option>
+      @for (importacao of importacoesDisponiveis(); track importacao.id) {
+        <mat-option [value]="importacao.id">
+          {{ importacao.concluidaEm ?? importacao.recebidaEm | date: 'dd/MM/yyyy HH:mm' }} ·
+          {{ importacao.nomeArquivo }}
+          @if (filtros.controls.fornecedorId.value === null) {
+            · {{ importacao.fornecedorNome }}
+          }
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (possuiFiltro()) {
+    <button mat-button type="button" class="limpar" (click)="limparFiltros()">
+      Limpar filtros
+    </button>
+  }
+</form>
+
+@let resultado = pagina();
+
+@if (resultado && resultado.itens.length > 0) {
+  <div class="rolagem">
+    <table mat-table [dataSource]="resultado.itens" class="tabela">
+      <caption class="oculto">
+        Preços registrados, do mais recente para o mais antigo
+      </caption>
+
+      <ng-container matColumnDef="registradoEm">
+        <th mat-header-cell *matHeaderCellDef scope="col">Data</th>
+        <td mat-cell *matCellDef="let historico" class="data">
+          {{ historico.registradoEm | date: 'dd/MM/yyyy HH:mm' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="produto">
+        <th mat-header-cell *matHeaderCellDef scope="col">Produto</th>
+        <td mat-cell *matCellDef="let historico" class="produto">
+          <span class="nome-produto">{{ historico.produtoNome ?? 'Sem produto associado' }}</span>
+          <span class="item-fornecedor">
+            @if (historico.referencia) {
+              Ref. {{ historico.referencia }} ·
+            }
+            {{ historico.descricao }}
+            @if (historico.unidade) {
+              · {{ historico.unidade }}
+            }
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="modalidade">
+        <th mat-header-cell *matHeaderCellDef scope="col">Modalidade</th>
+        <td mat-cell *matCellDef="let historico">{{ modalidade(historico.modalidadePreco) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="fornecedor">
+        <th mat-header-cell *matHeaderCellDef scope="col">Fornecedor</th>
+        <td mat-cell *matCellDef="let historico">{{ historico.fornecedorNome }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="preco">
+        <th mat-header-cell *matHeaderCellDef scope="col" class="numero">Preço</th>
+        <td mat-cell *matCellDef="let historico" class="numero">
+          {{ historico.preco | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="importacao">
+        <th mat-header-cell *matHeaderCellDef scope="col">Importação de origem</th>
+        <td mat-cell *matCellDef="let historico" class="importacao">
+          <a
+            [routerLink]="['/importacoes', historico.importacaoId, 'comparacao']"
+            [attr.aria-label]="'Abrir a importação ' + historico.nomeArquivo"
+          >
+            {{ historico.nomeArquivo }}
+          </a>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+      <tr mat-row *matRowDef="let historico; columns: colunas"></tr>
+    </table>
+  </div>
+
+  <mat-paginator
+    [length]="resultado.totalItens"
+    [pageIndex]="resultado.pagina"
+    [pageSize]="tamanhoPagina"
+    [hidePageSize]="true"
+    (page)="mudarPagina($event)"
+  />
+} @else if (!carregando()) {
+  <div class="lista-vazia">
+    @if (possuiFiltro()) {
+      <p>Nenhum preço encontrado com os filtros informados.</p>
+    } @else {
+      <p>Nenhum preço registrado ainda.</p>
+      <p>Os preços entram no histórico quando uma importação é concluída.</p>
+    }
+  </div>
+}
