@@ -104,6 +104,50 @@ class ProdutoConsultaControllerTest {
     }
 
     @Test
+    void deveFiltrarSoProdutosComEstoqueAtualMenorOuIgualAoMinimo() throws Exception {
+        String categoria = marcaUnica();
+        cadastrarComEstoque("Abaixo do mínimo", categoria, "2", "5");
+        cadastrarComEstoque("Acima do mínimo", categoria, "5.5", "5");
+        cadastrarComEstoque("No mínimo", categoria, "5", "5");
+
+        mockMvc.perform(get("/api/produtos").param("categoria", categoria).param("reposicao", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalItens").value(2))
+                .andExpect(jsonPath("$.itens[*].nome").value(contains("Abaixo do mínimo", "No mínimo")))
+                .andExpect(jsonPath("$.itens[*].reposicao").value(contains(true, true)));
+    }
+
+    @Test
+    void deveFiltrarSoProdutosSemNecessidadeDeReposicao() throws Exception {
+        String categoria = marcaUnica();
+        cadastrarComEstoque("Abaixo do mínimo", categoria, "2", "5");
+        cadastrarComEstoque("Acima do mínimo", categoria, "5.5", "5");
+
+        mockMvc.perform(get("/api/produtos").param("categoria", categoria).param("reposicao", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[*].nome").value(contains("Acima do mínimo")))
+                .andExpect(jsonPath("$.itens[0].reposicao").value(false));
+    }
+
+    @Test
+    void deveInformarReposicaoEmTodosOsProdutosQuandoFiltroNaoForUsado() throws Exception {
+        String categoria = marcaUnica();
+        cadastrarComEstoque("Abaixo do mínimo", categoria, "2", "5");
+        cadastrarComEstoque("Acima do mínimo", categoria, "5.5", "5");
+
+        mockMvc.perform(get("/api/produtos").param("categoria", categoria))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itens[*].reposicao").value(contains(true, false)));
+    }
+
+    @Test
+    void deveResponder400QuandoReposicaoInvalida() throws Exception {
+        mockMvc.perform(get("/api/produtos").param("reposicao", "talvez"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros[0].campo").value("reposicao"));
+    }
+
+    @Test
     void deveResponderListaVaziaQuandoNadaCorresponde() throws Exception {
         mockMvc.perform(get("/api/produtos").param("nome", marcaUnica()))
                 .andExpect(status().isOk())
@@ -135,6 +179,23 @@ class ProdutoConsultaControllerTest {
                   "status": "%s"
                 }
                 """.formatted(nome, categoria, statusProduto);
+        mockMvc.perform(post("/api/produtos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpo))
+                .andExpect(status().isCreated());
+    }
+
+    private void cadastrarComEstoque(String nome, String categoria, String estoqueAtual, String estoqueMinimo)
+            throws Exception {
+        String corpo = """
+                {
+                  "nome": "%s",
+                  "categoria": "%s",
+                  "precoVenda": 10,
+                  "estoqueAtual": %s,
+                  "estoqueMinimo": %s
+                }
+                """.formatted(nome, categoria, estoqueAtual, estoqueMinimo);
         mockMvc.perform(post("/api/produtos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpo))
