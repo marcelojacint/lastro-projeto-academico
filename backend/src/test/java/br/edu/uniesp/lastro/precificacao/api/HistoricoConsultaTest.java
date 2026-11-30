@@ -1,5 +1,6 @@
 package br.edu.uniesp.lastro.precificacao.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
@@ -15,6 +16,7 @@ import br.edu.uniesp.lastro.TestcontainersConfiguration;
 import br.edu.uniesp.lastro.importacao.PdfDeTeste;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -218,6 +220,55 @@ class HistoricoConsultaTest {
                 .andExpect(jsonPath("$.totalItens").value(0));
         mockMvc.perform(get(HISTORICO).param("produtoId", granolaId.toString()))
                 .andExpect(jsonPath("$.itens[*].importacaoId", contains(unicaGraoBom, unicaGraoBom)));
+    }
+
+    @Test
+    void deveMontarASerieDoProdutoComUmaLinhaPorApresentacaoAlinhadaAsImportacoes() throws Exception {
+        String resposta = mockMvc.perform(get("/api/historico/serie").param("produtoId", granolaId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.produtoId").value(granolaId))
+                .andExpect(jsonPath("$.produtoNome").value(granola))
+                .andExpect(jsonPath("$.importacoes[*].importacaoId")
+                        .value(contains(primeiraNaturalSul, segundaNaturalSul, unicaGraoBom)))
+                .andExpect(jsonPath("$.importacoes[*].nomeArquivo")
+                        .value(contains("natural-1.pdf", "natural-2.pdf", "grao.pdf")))
+                .andExpect(jsonPath("$.series[*].fornecedorNome")
+                        .value(contains(
+                                nomeFornecedor("Grao Bom"),
+                                nomeFornecedor("Grao Bom"),
+                                nomeFornecedor("Natural Sul"),
+                                nomeFornecedor("Natural Sul"))))
+                .andExpect(jsonPath("$.series[*].modalidadePreco")
+                        .value(contains("UNITARIO", "FARDO", "UNITARIO", "FARDO")))
+                .andExpect(jsonPath("$.series[0].referencia").value("7001"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        List<List<Double>> precos = JsonPath.read(resposta, "$.series[*].precos");
+        assertThat(precos)
+                .containsExactly(
+                        Arrays.asList(null, null, 41.0),
+                        Arrays.asList(null, null, 37.0),
+                        Arrays.asList(40.0, 42.0, null),
+                        Arrays.asList(38.0, 39.0, null));
+    }
+
+    @Test
+    void deveDevolverSerieVaziaParaProdutoSemPrecoRegistrado() throws Exception {
+        Integer semPreco = cadastrarProduto(nomeUnico("Linhaça"));
+
+        mockMvc.perform(get("/api/historico/serie").param("produtoId", semPreco.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importacoes", hasSize(0)))
+                .andExpect(jsonPath("$.series", hasSize(0)));
+    }
+
+    @Test
+    void deveRecusarSerieSemProdutoOuComProdutoInexistente() throws Exception {
+        mockMvc.perform(get("/api/historico/serie")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/historico/serie").param("produtoId", String.valueOf(Long.MAX_VALUE)))
+                .andExpect(status().isNotFound());
     }
 
     private String detalhe(String importacaoId) throws Exception {

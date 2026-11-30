@@ -5,6 +5,8 @@ import br.edu.uniesp.lastro.compartilhado.erro.ErroCampo;
 import br.edu.uniesp.lastro.precificacao.dominio.FiltroHistorico;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.HistoricoDetalhado;
 import br.edu.uniesp.lastro.precificacao.infraestrutura.HistoricoPrecoRepository;
+import br.edu.uniesp.lastro.produto.aplicacao.ProdutoService;
+import br.edu.uniesp.lastro.produto.dominio.Produto;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -17,9 +19,17 @@ public class ConsultaHistoricoService {
     private static final int TAMANHO_PAGINA = 20;
 
     private final HistoricoPrecoRepository historicos;
+    private final ProdutoService produtoService;
 
-    public ConsultaHistoricoService(HistoricoPrecoRepository historicos) {
+    public ConsultaHistoricoService(HistoricoPrecoRepository historicos, ProdutoService produtoService) {
         this.historicos = historicos;
+        this.produtoService = produtoService;
+    }
+
+    @Transactional(readOnly = true)
+    public SeriePrecos serie(Long produtoId) {
+        Produto produto = produtoService.buscar(produtoId);
+        return SeriePrecos.de(produto, historicos.listarDoProdutoEmOrdemCronologica(produtoId));
     }
 
     @Transactional(readOnly = true)

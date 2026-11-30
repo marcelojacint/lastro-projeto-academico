@@ -1,0 +1,40 @@
+@let dados = serie();
+
+<div class="rolagem">
+  <table mat-table [dataSource]="dados.series" class="tabela">
+    <caption class="oculto">
+      Preço de cada apresentação de
+      {{
+        dados.produtoNome
+      }}
+      em cada importação, da mais antiga para a mais recente
+    </caption>
+
+    <ng-container matColumnDef="apresentacao" sticky>
+      <th mat-header-cell *matHeaderCellDef scope="col">Apresentação</th>
+      <td mat-cell *matCellDef="let apresentacao" class="apresentacao">
+        {{ rotulo(apresentacao) }}
+      </td>
+    </ng-container>
+
+    @for (importacao of dados.importacoes; track importacao.importacaoId; let indice = $index) {
+      <ng-container [matColumnDef]="importacao.importacaoId">
+        <th mat-header-cell *matHeaderCellDef scope="col" class="numero">
+          <span class="data">{{ importacao.registradoEm | date: 'dd/MM/yyyy HH:mm' }}</span>{{ ' '
+          }}<span class="arquivo">{{ importacao.nomeArquivo }}</span>
+        </th>
+        <td mat-cell *matCellDef="let apresentacao" class="numero">
+          @if (apresentacao.precos[indice] === null) {
+            <span aria-hidden="true">—</span>
+            <span class="oculto">Sem preço nesta importação</span>
+          } @else {
+            {{ apresentacao.precos[indice] | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+          }
+        </td>
+      </ng-container>
+    }
+
+    <tr mat-header-row *matHeaderRowDef="colunas()"></tr>
+    <tr mat-row *matRowDef="let apresentacao; columns: colunas()"></tr>
+  </table>
+</div>

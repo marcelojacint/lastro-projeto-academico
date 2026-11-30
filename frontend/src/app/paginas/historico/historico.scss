@@ -85,3 +85,26 @@
     margin: 4px 0;
   }
 }
+
+.evolucao {
+  margin: 24px 0 32px;
+
+  h2 {
+    margin: 0 0 4px;
+    font: var(--mat-sys-title-large);
+  }
+
+  .explicacao {
+    margin: 0 0 16px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  app-tabela-serie-precos {
+    display: block;
+    margin-top: 16px;
+  }
+}
+
+.espaco-grafico {
+  height: 320px;
+}
