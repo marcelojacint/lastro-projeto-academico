@@ -1,0 +1,17 @@
+<figure class="grafico">
+  <div class="area">
+    <canvas
+      baseChart
+      type="line"
+      [data]="dados()"
+      [options]="opcoes()"
+      role="img"
+      [attr.aria-label]="descricao()"
+    ></canvas>
+  </div>
+  @if (serie().series.length > maximo) {
+    <figcaption>
+      O gráfico mostra as {{ maximo }} primeiras apresentações. A tabela a seguir tem todas.
+    </figcaption>
+  }
+</figure>

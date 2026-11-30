@@ -66,6 +66,24 @@
   }
 </form>
 
+@let dadosSerie = serie();
+
+@if (produtoEscolhido() && dadosSerie && dadosSerie.series.length > 0) {
+  <section class="evolucao" aria-labelledby="titulo-evolucao">
+    <h2 id="titulo-evolucao">Evolução do preço</h2>
+    <p class="explicacao">
+      Todas as apresentações de {{ dadosSerie.produtoNome }}, em todos os fornecedores. Os filtros
+      de fornecedor e importação valem só para a lista abaixo.
+    </p>
+    @defer (on immediate) {
+      <app-grafico-precos [serie]="dadosSerie" />
+    } @placeholder {
+      <div class="espaco-grafico"></div>
+    }
+    <app-tabela-serie-precos [serie]="dadosSerie" />
+  </section>
+}
+
 @let resultado = pagina();
 
 @if (resultado && resultado.itens.length > 0) {
