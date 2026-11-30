@@ -77,6 +77,7 @@ describe('ProdutosPagina', () => {
       precoVenda: 10,
       estoqueAtual: 0,
       estoqueMinimo: 0,
+      reposicao: false,
       status: 'ATIVO',
       criadoEm: '2026-11-23T10:00:00Z',
       atualizadoEm: '2026-11-23T10:00:00Z',
@@ -118,6 +119,45 @@ describe('ProdutosPagina', () => {
       ['/produtos/7', 'Editar Granola'],
       ['/produtos/9', 'Editar Aveia'],
     ]);
+  });
+
+  it('deve marcar com texto e icone so o produto que precisa de reposicao', async () => {
+    await responder(
+      consulta({ page: '0' }),
+      pagina([
+        produto(3, { nome: 'Aveia', estoqueAtual: 2, estoqueMinimo: 5, reposicao: true }),
+        produto(4, { nome: 'Granola', estoqueAtual: 12, estoqueMinimo: 3, reposicao: false }),
+      ]),
+    );
+
+    const [aveia, granola] = Array.from(elemento().querySelectorAll('tr[mat-row]')).map(
+      (linha) => linha.querySelectorAll('td')[4],
+    );
+    const marcador = aveia.querySelector('app-etiqueta-status .status')!;
+    const icone = marcador.querySelector('mat-icon')!;
+    expect(marcador.textContent?.replace(icone.textContent ?? '', '').trim()).toBe('Repor');
+    expect(icone.getAttribute('aria-hidden')).toBe('true');
+    expect(marcador.classList).toContain('tom-pendente');
+    expect(aveia.querySelector('.valor-estoque')?.textContent?.trim()).toBe('2');
+    expect(granola.querySelector('app-etiqueta-status')).toBeNull();
+    expect(granola.textContent?.trim()).toBe('12');
+  });
+
+  it('deve pedir so os produtos para repor quando o filtro for marcado', async () => {
+    await responder(consulta({ page: '0' }), pagina([produto(1)]));
+
+    const alternador = elemento().querySelector<HTMLButtonElement>('.filtro-reposicao button')!;
+    alternador.click();
+    await esperarDigitacao();
+
+    await responder(consulta({ page: '0', reposicao: 'true' }), pagina([]));
+    expect(texto('.lista-vazia')).toBe('Nenhum produto encontrado com os filtros informados.');
+
+    alternador.click();
+    await esperarDigitacao();
+
+    await responder(consulta({ page: '0' }), pagina([produto(1)]));
+    expect(elemento().querySelectorAll('tr[mat-row]')).toHaveLength(1);
   });
 
   it('deve ter botao Novo apontando para o cadastro', async () => {

@@ -2,7 +2,9 @@ package br.edu.uniesp.lastro.produto.infraestrutura;
 
 import br.edu.uniesp.lastro.produto.dominio.FiltroProduto;
 import br.edu.uniesp.lastro.produto.dominio.Produto;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +30,14 @@ public final class ProdutoEspecificacoes {
             }
             if (filtro.status() != null) {
                 condicoes.add(construtor.equal(raiz.get("status"), filtro.status()));
+            }
+            if (filtro.reposicao() != null) {
+                Expression<BigDecimal> atual = raiz.get("estoqueAtual");
+                Expression<BigDecimal> minimo = raiz.get("estoqueMinimo");
+                condicoes.add(
+                        filtro.reposicao()
+                                ? construtor.lessThanOrEqualTo(atual, minimo)
+                                : construtor.greaterThan(atual, minimo));
             }
             return construtor.and(condicoes.toArray(Predicate[]::new));
         };

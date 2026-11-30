@@ -15,6 +15,7 @@ public record ProdutoResposta(
         BigDecimal precoVenda,
         BigDecimal estoqueAtual,
         BigDecimal estoqueMinimo,
+        boolean reposicao,
         StatusProduto status,
         Instant criadoEm,
         Instant atualizadoEm) {
@@ -30,6 +31,7 @@ public record ProdutoResposta(
                 produto.getPrecoVenda(),
                 produto.getEstoqueAtual(),
                 produto.getEstoqueMinimo(),
+                produto.precisaReposicao(),
                 produto.getStatus(),
                 produto.getCriadoEm(),
                 produto.getAtualizadoEm());
