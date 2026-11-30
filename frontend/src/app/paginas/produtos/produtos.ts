@@ -8,11 +8,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { EtiquetaStatusComponente } from '../../componentes/etiqueta-status/etiqueta-status';
 import { Pagina } from '../../modelos/pagina';
-import { FiltroProduto, Produto, StatusProduto } from '../../modelos/produto';
+import { FiltroProduto, Produto, REPOSICAO, StatusProduto } from '../../modelos/produto';
 import { ProdutoService } from '../../servicos/produto-service';
 
 export const ESPERA_DIGITACAO_MS = 300;
@@ -24,12 +26,14 @@ export const ESPERA_DIGITACAO_MS = 300;
     DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
+    EtiquetaStatusComponente,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatPaginatorModule,
     MatSelectModule,
+    MatSlideToggleModule,
     MatTableModule,
   ],
   templateUrl: './produtos.html',
@@ -52,6 +56,7 @@ export class ProdutosPagina implements OnInit {
     'acoes',
   ];
   protected readonly statusDisponiveis: StatusProduto[] = ['ATIVO', 'INATIVO'];
+  protected readonly reposicao = REPOSICAO;
   protected readonly pagina = signal<Pagina<Produto> | null>(null);
   protected readonly carregando = signal(true);
 
@@ -59,6 +64,7 @@ export class ProdutosPagina implements OnInit {
     nome: '',
     categoria: '',
     status: this.construtor.control<StatusProduto | ''>(''),
+    reposicao: false,
   });
 
   constructor() {
@@ -104,5 +110,8 @@ export class ProdutosPagina implements OnInit {
 }
 
 function possuiFiltro(filtro: FiltroProduto): boolean {
-  return Object.values(filtro).some((valor) => valor.trim() !== '');
+  return (
+    filtro.reposicao === true ||
+    [filtro.nome, filtro.categoria, filtro.status].some((valor) => valor.trim() !== '')
+  );
 }

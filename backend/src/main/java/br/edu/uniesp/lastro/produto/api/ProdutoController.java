@@ -38,8 +38,9 @@ public class ProdutoController {
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) String categoria,
             @RequestParam(required = false) StatusProduto status,
+            @RequestParam(required = false) Boolean reposicao,
             @RequestParam(defaultValue = "0") int page) {
-        FiltroProduto filtro = new FiltroProduto(nome, categoria, status);
+        FiltroProduto filtro = new FiltroProduto(nome, categoria, status, reposicao);
         return PaginaResposta.de(service.listar(filtro, page), ProdutoResposta::de);
     }
 

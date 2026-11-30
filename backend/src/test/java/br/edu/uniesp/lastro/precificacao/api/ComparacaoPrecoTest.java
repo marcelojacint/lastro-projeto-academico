@@ -2,6 +2,7 @@ package br.edu.uniesp.lastro.precificacao.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -62,6 +63,8 @@ class ComparacaoPrecoTest {
                 .andExpect(jsonPath("$.itens[0].diferenca").value(2.00))
                 .andExpect(jsonPath("$.itens[0].variacaoPercentual").value(6.06))
                 .andExpect(jsonPath("$.itens[0].precoVenda").value(50.00))
+                .andExpect(jsonPath("$.itens[0].precoSugerido").value(45.50))
+                .andExpect(jsonPath("$.margemPercentual").value(30))
                 .andExpect(jsonPath("$.itens[0].produtoNome").value(hibisco));
     }
 
@@ -98,7 +101,10 @@ class ComparacaoPrecoTest {
                 .andExpect(jsonPath("$.itens[?(@.classificacao == 'SEM_ALTERACAO')].variacaoPercentual", contains(0.0)))
                 .andExpect(jsonPath("$.itens[?(@.classificacao == 'NOVO')].precoAnterior", everyItem(nullValue())))
                 .andExpect(jsonPath("$.itens[?(@.classificacao == 'NOVO')].variacaoPercentual", everyItem(nullValue())))
-                .andExpect(jsonPath("$.itens[?(@.classificacao == 'NOVO')].precoVenda", contains(20.0, 20.0)));
+                .andExpect(jsonPath("$.itens[?(@.classificacao == 'NOVO')].precoVenda", contains(20.0, 20.0)))
+                .andExpect(
+                        jsonPath("$.itens[?(@.classificacao == 'NOVO')].precoSugerido", containsInAnyOrder(26.0, 23.4)))
+                .andExpect(jsonPath("$.itens[?(@.classificacao == 'PENDENTE')].precoSugerido", everyItem(nullValue())));
 
         mockMvc.perform(get(COMPARACAO, atual).param("classificacao", "PENDENTE"))
                 .andExpect(status().isOk())

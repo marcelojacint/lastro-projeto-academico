@@ -93,6 +93,10 @@ public class Produto {
         status = novoStatus;
     }
 
+    public boolean precisaReposicao() {
+        return estoqueAtual.compareTo(estoqueMinimo) <= 0;
+    }
+
     public Long getId() {
         return id;
     }
