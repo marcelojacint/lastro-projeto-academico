@@ -29,6 +29,7 @@ export interface ItemComparado {
   produtoId: number | null;
   produtoNome: string | null;
   precoVenda: number | null;
+  precoSugerido: number | null;
   precoAnterior: number | null;
   precoAtual: number | null;
   diferenca: number | null;
@@ -51,6 +52,7 @@ export interface ItemAusente {
 export interface ComparacaoImportacao {
   importacao: Importacao;
   totais: Record<Classificacao, number>;
+  margemPercentual: number;
   itens: ItemComparado[];
   ausentes: ItemAusente[];
 }

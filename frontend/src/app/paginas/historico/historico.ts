@@ -1,6 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,9 +11,20 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { GraficoPrecosComponente } from '../../componentes/grafico-precos/grafico-precos';
+import { TabelaSeriePrecosComponente } from '../../componentes/tabela-serie-precos/tabela-serie-precos';
 import { Fornecedor } from '../../modelos/fornecedor';
-import { FiltroHistorico, HistoricoPreco } from '../../modelos/historico';
+import { FiltroHistorico, HistoricoPreco, SeriePrecos } from '../../modelos/historico';
 import { Importacao, StatusImportacao } from '../../modelos/importacao';
 import { MODALIDADES_PRECO, ModalidadePreco } from '../../modelos/item-importado';
 import { Pagina } from '../../modelos/pagina';
@@ -42,6 +53,8 @@ const STATUS_COM_HISTORICO: StatusImportacao[] = ['CONCLUIDA', 'CONCLUIDA_COM_PE
     MatPaginatorModule,
     MatSelectModule,
     MatTableModule,
+    GraficoPrecosComponente,
+    TabelaSeriePrecosComponente,
   ],
   templateUrl: './historico.html',
   styleUrl: './historico.scss',
@@ -69,6 +82,7 @@ export class HistoricoPagina implements OnInit {
   private readonly importacoesConcluidas = signal<Importacao[]>([]);
   protected readonly sugestoesProduto = signal<Produto[]>([]);
   protected readonly produtoEscolhido = signal<Produto | null>(null);
+  protected readonly serie = signal<SeriePrecos | null>(null);
 
   protected readonly buscaProduto = new FormControl<string | Produto>('', { nonNullable: true });
   protected readonly filtros = this.construtor.group({
@@ -103,6 +117,22 @@ export class HistoricoPagina implements OnInit {
         }
         this.carregando.set(false);
       });
+
+    toObservable(this.produtoEscolhido)
+      .pipe(
+        map((produto) => produto?.id ?? null),
+        distinctUntilChanged(),
+        switchMap((produtoId) =>
+          produtoId === null
+            ? of(null)
+            : this.historicoService.serie(produtoId).pipe(
+                catchError(() => of(null)),
+                startWith(null),
+              ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((serie) => this.serie.set(serie));
 
     this.filtros.controls.fornecedorId.valueChanges
       .pipe(takeUntilDestroyed())

@@ -11,11 +11,14 @@ export class ProdutoService {
 
   listar(filtro: FiltroProduto, pagina: number): Observable<Pagina<Produto>> {
     let parametros = new HttpParams().set('page', pagina);
-    for (const [nome, valor] of Object.entries(filtro)) {
-      const texto = valor.trim();
+    for (const nome of ['nome', 'categoria', 'status'] as const) {
+      const texto = filtro[nome].trim();
       if (texto !== '') {
         parametros = parametros.set(nome, texto);
       }
+    }
+    if (filtro.reposicao) {
+      parametros = parametros.set('reposicao', true);
     }
     return this.http.get<Pagina<Produto>>(this.url, { params: parametros });
   }

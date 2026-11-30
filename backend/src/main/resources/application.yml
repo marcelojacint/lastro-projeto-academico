@@ -36,3 +36,7 @@ springdoc:
 logging:
   level:
     br.edu.uniesp.lastro: ${LOG_NIVEL:INFO}
+
+lastro:
+  sugestao:
+    margem-percentual: ${MARGEM_SUGESTAO:30}

@@ -187,7 +187,7 @@ O Lastro roda em qualquer máquina com Docker e Compose v2. Deploy em nuvem est�
    cp .env.example .env
    ```
 
-2. Trocar `POSTGRES_PASSWORD` no `.env` e subir em segundo plano:
+2. Trocar `POSTGRES_PASSWORD` no `.env`. Se quiser outra margem para a sugestão de preço de venda, ajustar `MARGEM_SUGESTAO`, que é o percentual aplicado sobre o preço de compra (30 por padrão). Depois subir em segundo plano:
 
    ```
    docker compose up -d --build

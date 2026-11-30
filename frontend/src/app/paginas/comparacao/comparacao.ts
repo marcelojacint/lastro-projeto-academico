@@ -59,6 +59,7 @@ export class ComparacaoPagina implements OnInit {
     'variacao',
     'classificacao',
     'precoVenda',
+    'precoSugerido',
   ];
   protected readonly comparacao = signal<ComparacaoImportacao | null>(null);
   protected readonly carregando = signal(true);

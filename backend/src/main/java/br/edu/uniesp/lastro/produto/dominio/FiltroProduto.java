@@ -1,6 +1,6 @@
 package br.edu.uniesp.lastro.produto.dominio;
 
-public record FiltroProduto(String nome, String categoria, StatusProduto status) {
+public record FiltroProduto(String nome, String categoria, StatusProduto status, Boolean reposicao) {
 
     public FiltroProduto {
         nome = textoInformado(nome);

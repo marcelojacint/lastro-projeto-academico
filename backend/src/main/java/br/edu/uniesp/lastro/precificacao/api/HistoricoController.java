@@ -26,4 +26,9 @@ public class HistoricoController {
         FiltroHistorico filtro = new FiltroHistorico(produtoId, fornecedorId, importacaoId);
         return PaginaResposta.de(service.consultar(filtro, page), HistoricoPrecoResposta::de);
     }
+
+    @GetMapping("/api/historico/serie")
+    public SeriePrecosResposta serie(@RequestParam Long produtoId) {
+        return SeriePrecosResposta.de(service.serie(produtoId));
+    }
 }

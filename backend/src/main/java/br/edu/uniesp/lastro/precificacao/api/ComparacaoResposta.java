@@ -17,6 +17,7 @@ import java.util.Map;
 public record ComparacaoResposta(
         ImportacaoResposta importacao,
         Map<Classificacao, Long> totais,
+        BigDecimal margemPercentual,
         List<ItemComparadoResposta> itens,
         List<ItemAusenteResposta> ausentes) {
 
@@ -24,6 +25,7 @@ public record ComparacaoResposta(
         return new ComparacaoResposta(
                 ImportacaoResposta.de(comparacao.importacao()),
                 comparacao.totais(),
+                comparacao.margemPercentual(),
                 comparacao.itens().stream().map(ItemComparadoResposta::de).toList(),
                 comparacao.ausentes().stream().map(ItemAusenteResposta::de).toList());
     }
@@ -38,6 +40,7 @@ public record ComparacaoResposta(
             Long produtoId,
             String produtoNome,
             BigDecimal precoVenda,
+            BigDecimal precoSugerido,
             BigDecimal precoAnterior,
             BigDecimal precoAtual,
             BigDecimal diferenca,
@@ -59,6 +62,7 @@ public record ComparacaoResposta(
                     produto == null ? null : produto.getId(),
                     produto == null ? null : produto.getNome(),
                     produto == null ? null : produto.getPrecoVenda(),
+                    comparado.precoSugerido(),
                     comparacao.getPrecoAnterior(),
                     comparacao.getPrecoAtual(),
                     comparacao.getDiferenca(),

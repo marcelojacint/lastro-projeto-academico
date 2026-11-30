@@ -24,6 +24,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       UPLOAD_TAMANHO_MAXIMO: ${UPLOAD_TAMANHO_MAXIMO}
       LOG_NIVEL: ${LOG_NIVEL}
+      MARGEM_SUGESTAO: ${MARGEM_SUGESTAO:-30}
     depends_on:
       db:
         condition: service_healthy

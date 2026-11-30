@@ -1,0 +1,14 @@
+.grafico {
+  margin: 0;
+}
+
+.area {
+  position: relative;
+  height: 320px;
+}
+
+figcaption {
+  margin-top: 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

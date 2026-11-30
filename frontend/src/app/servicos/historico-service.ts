@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { FiltroHistorico, HistoricoPreco } from '../modelos/historico';
+import { FiltroHistorico, HistoricoPreco, SeriePrecos } from '../modelos/historico';
 import { Pagina } from '../modelos/pagina';
 
 @Injectable({ providedIn: 'root' })
@@ -17,5 +17,11 @@ export class HistoricoService {
       }
     }
     return this.http.get<Pagina<HistoricoPreco>>(this.url, { params: parametros });
+  }
+
+  serie(produtoId: number): Observable<SeriePrecos> {
+    return this.http.get<SeriePrecos>(`${this.url}/serie`, {
+      params: new HttpParams().set('produtoId', produtoId),
+    });
   }
 }

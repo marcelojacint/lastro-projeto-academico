@@ -27,6 +27,10 @@
       }
     </mat-select>
   </mat-form-field>
+
+  <mat-slide-toggle formControlName="reposicao" class="filtro-reposicao">
+    Só para repor
+  </mat-slide-toggle>
 </form>
 
 @let resultado = pagina();
@@ -60,7 +64,12 @@
     <ng-container matColumnDef="estoqueAtual">
       <th mat-header-cell *matHeaderCellDef class="numero">Estoque atual</th>
       <td mat-cell *matCellDef="let produto" class="numero">
-        {{ produto.estoqueAtual | number: '1.0-3' }}
+        <span class="estoque">
+          @if (produto.reposicao) {
+            <app-etiqueta-status [apresentacao]="reposicao" />
+          }
+          <span class="valor-estoque">{{ produto.estoqueAtual | number: '1.0-3' }}</span>
+        </span>
       </td>
     </ng-container>
 

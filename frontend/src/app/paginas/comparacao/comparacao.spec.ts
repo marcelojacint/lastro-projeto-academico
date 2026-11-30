@@ -22,6 +22,7 @@ describe('ComparacaoPagina', () => {
       produtoId: 10,
       produtoNome: 'Hibisco',
       precoVenda: 50,
+      precoSugerido: 45.5,
       precoAnterior: 33,
       precoAtual: 35,
       diferenca: 2,
@@ -37,6 +38,7 @@ describe('ComparacaoPagina', () => {
     item(2, {
       produtoNome: 'Alecrim',
       precoVenda: 35,
+      precoSugerido: 18.2,
       precoAnterior: 15,
       precoAtual: 14,
       diferenca: -1,
@@ -46,6 +48,7 @@ describe('ComparacaoPagina', () => {
     item(3, {
       produtoNome: 'Camomila',
       precoVenda: 65,
+      precoSugerido: 49.4,
       precoAnterior: 38,
       precoAtual: 38,
       diferenca: 0,
@@ -55,6 +58,7 @@ describe('ComparacaoPagina', () => {
     item(4, {
       produtoNome: 'Produto novo',
       precoVenda: null,
+      precoSugerido: 26,
       precoAnterior: null,
       precoAtual: 20,
       diferenca: null,
@@ -65,6 +69,7 @@ describe('ComparacaoPagina', () => {
       produtoId: null,
       produtoNome: null,
       precoVenda: null,
+      precoSugerido: null,
       precoAnterior: 32,
       precoAtual: 0,
       diferenca: null,
@@ -95,6 +100,7 @@ describe('ComparacaoPagina', () => {
         motivoFalha: null,
       },
       totais: { AUMENTOU: 1, DIMINUIU: 1, SEM_ALTERACAO: 1, NOVO: 1, PENDENTE: 1 },
+      margemPercentual: 30,
       itens,
       ausentes,
       ...dados,
@@ -154,19 +160,31 @@ describe('ComparacaoPagina', () => {
       '+6,06%',
       'Aumentou',
       'R$ 50,00',
+      'R$ 45,50',
     ]);
     expect(diminuiu.slice(3, 6)).toEqual(['−R$ 1,00', '−6,67%', 'Diminuiu']);
     expect(semAlteracao.slice(3, 6)).toEqual(['R$ 0,00', '0,00%', 'Sem alteração']);
-    expect(novo.slice(1, 7)).toEqual([
+    expect(novo.slice(1, 8)).toEqual([
       '—Sem preço anterior',
       'R$ 20,00',
       '—Sem diferença',
       '—Sem variação',
       'Novo',
       '—Sem preço de venda',
+      'R$ 26,00',
     ]);
     expect(pendente[0]).toContain('Sem produto');
     expect(pendente.slice(4, 6)).toEqual(['Preço igual a zero', 'Pendente']);
+    expect(pendente[7]).toBe('—Sem sugestão');
+  });
+
+  it('deve mostrar no cabecalho da venda sugerida a margem configurada', async () => {
+    await responder(comparacao({ margemPercentual: 12.5 }));
+
+    const cabecalhos = Array.from(elemento().querySelectorAll('th')).map((celula) =>
+      (celula.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+    expect(cabecalhos.slice(-2)).toEqual(['Preço de venda', 'Venda sugerida (+12,5%)']);
   });
 
   it('deve deixar os icones da classificacao fora da leitura de tela', async () => {

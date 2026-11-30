@@ -21,6 +21,11 @@
   .campo-status {
     flex: 0 1 160px;
   }
+
+  .filtro-reposicao {
+    align-self: flex-start;
+    margin-top: 12px;
+  }
 }
 
 .tabela {
@@ -29,6 +34,12 @@
 
 .numero {
   text-align: right;
+}
+
+.estoque {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .acoes {

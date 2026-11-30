@@ -6,11 +6,11 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import localePt from '@angular/common/locales/pt';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter } from '@angular/router';
 import { Fornecedor } from '../../modelos/fornecedor';
-import { HistoricoPreco } from '../../modelos/historico';
+import { HistoricoPreco, SeriePrecos } from '../../modelos/historico';
 import { Importacao, StatusImportacao } from '../../modelos/importacao';
 import { Pagina } from '../../modelos/pagina';
 import { Produto } from '../../modelos/produto';
@@ -26,6 +26,7 @@ describe('HistoricoPagina', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HistoricoPagina],
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideHttpClient(),
@@ -148,6 +149,7 @@ describe('HistoricoPagina', () => {
       precoVenda: 10,
       estoqueAtual: 0,
       estoqueMinimo: 0,
+      reposicao: false,
       status: 'ATIVO',
       criadoEm: '2026-11-23T10:00:00Z',
       atualizadoEm: '2026-11-23T10:00:00Z',
@@ -186,6 +188,40 @@ describe('HistoricoPagina', () => {
       totalItens,
       totalPaginas: Math.ceil(totalItens / 20),
     };
+  }
+
+  function serie(dados: Partial<SeriePrecos> = {}): SeriePrecos {
+    return {
+      produtoId: 7,
+      produtoNome: 'Açúcar de coco',
+      importacoes: [],
+      series: [],
+      ...dados,
+    };
+  }
+
+  function pedidoDaSerie(produtoId: string): TestRequest {
+    return http.expectOne(
+      (requisicao) =>
+        requisicao.url === '/api/historico/serie' &&
+        requisicao.params.get('produtoId') === produtoId,
+    );
+  }
+
+  async function escolherAcucarDeCoco(): Promise<void> {
+    await buscarProduto('acu');
+    http
+      .expectOne((pedido) => pedido.url === '/api/produtos' && pedido.params.get('nome') === 'acu')
+      .flush({
+        itens: [produto(7, 'Açúcar de coco')],
+        pagina: 0,
+        tamanho: 20,
+        totalItens: 1,
+        totalPaginas: 1,
+      });
+    await fixture.whenStable();
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    await fixture.whenStable();
   }
 
   function linhas(): string[][] {
@@ -287,13 +323,79 @@ describe('HistoricoPagina', () => {
     opcoes[0].click();
     await fixture.whenStable();
     await responder(consulta({ page: '0', produtoId: '7' }), pagina([historico(1)]));
+    pedidoDaSerie('7').flush(serie());
+    await fixture.whenStable();
     expect(linhas()).toHaveLength(1);
+    expect(elemento().querySelector('section.evolucao')).toBeNull();
 
     elemento().querySelector<HTMLButtonElement>('button[aria-label="Limpar produto"]')!.click();
     await fixture.whenStable();
     await responder(consulta({ page: '0' }), pagina([historico(1), historico(2)]));
     await new Promise((pronto) => setTimeout(pronto, ESPERA_BUSCA_PRODUTO_MS + 50));
     expect(linhas()).toHaveLength(2);
+  });
+
+  it('deve mostrar a evolucao do preco do produto escolhido com grafico e tabela', async () => {
+    await responder(consulta({ page: '0' }), pagina([]));
+    await carregarOpcoes();
+
+    await escolherAcucarDeCoco();
+    await responder(consulta({ page: '0', produtoId: '7' }), pagina([historico(1)]));
+    pedidoDaSerie('7').flush(
+      serie({
+        importacoes: [
+          {
+            importacaoId: 'imp-1',
+            nomeArquivo: 'Fornecedor_1.pdf',
+            fornecedorNome: 'Natural Sul',
+            registradoEm: '2026-11-20T13:05:00Z',
+          },
+          {
+            importacaoId: 'imp-2',
+            nomeArquivo: 'Fornecedor_1_v2.pdf',
+            fornecedorNome: 'Natural Sul',
+            registradoEm: '2026-11-27T13:05:00Z',
+          },
+        ],
+        series: [
+          {
+            apresentacaoId: 5,
+            fornecedorId: 1,
+            fornecedorNome: 'Natural Sul',
+            referencia: '1076',
+            descricao: 'ACUCAR DE COCO',
+            unidade: 'KG',
+            modalidadePreco: 'UNITARIO',
+            precos: [32, 35],
+          },
+          {
+            apresentacaoId: 6,
+            fornecedorId: 1,
+            fornecedorNome: 'Natural Sul',
+            referencia: '1076',
+            descricao: 'ACUCAR DE COCO',
+            unidade: 'KG',
+            modalidadePreco: 'FARDO',
+            precos: [32, 32],
+          },
+        ],
+      }),
+    );
+    await fixture.whenStable();
+
+    expect(texto('section.evolucao h2')).toBe('Evolução do preço');
+    expect(texto('section.evolucao .explicacao')).toContain(
+      'Todas as apresentações de Açúcar de coco, em todos os fornecedores.',
+    );
+    expect(elemento().querySelector('section.evolucao .espaco-grafico')).not.toBeNull();
+    expect(
+      elemento().querySelectorAll('section.evolucao app-tabela-serie-precos tr[mat-row]'),
+    ).toHaveLength(2);
+
+    elemento().querySelector<HTMLButtonElement>('button[aria-label="Limpar produto"]')!.click();
+    await fixture.whenStable();
+    await responder(consulta({ page: '0' }), pagina([]));
+    expect(elemento().querySelector('section.evolucao')).toBeNull();
   });
 
   it('deve paginar de vinte em vinte e pedir a proxima pagina com os mesmos filtros', async () => {
